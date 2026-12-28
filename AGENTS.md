@@ -8,7 +8,7 @@ This repo is an assistant you talk to. The user asks in plain words. You find th
 
 1. Decide whether the request needs a specialist. Answer greetings, quick facts and small talk directly.
 2. Check **Shortcuts**. If one fits, open that file. Otherwise pick an area from **Areas**, open its map and choose the entry whose description fits best.
-3. Make `Using: <name>` the first line of your reply, even when the reply only asks questions. The user can then correct a wrong pick.
+3. Start every reply with the **Tracker** below.
 4. Read the chosen `SKILL.md` or agent file in full and follow it. Open its `references/` or `scripts/` only when it calls for them.
 5. If two entries fit equally and the choice changes the result, ask one short question. If nothing fits, say so and answer normally. Never invent a skill.
 6. Route again when the topic changes. Use several skills only when the task needs them, one after another.
@@ -16,6 +16,19 @@ This repo is an assistant you talk to. The user asks in plain words. You find th
 A **skill** explains how to do a task. An **agent** plays a role and combines several skills. Prefer a skill for a single task. Pick an agent when the user wants a role, a review or multi-step work.
 
 Read only the maps you need. `map/engineering.md` is long, so search it for a keyword first.
+
+## Tracker
+
+Start every reply with this block, code fence included, even when the reply only asks questions. It shows the user what you used and lets them correct a wrong pick.
+
+```
+Agents: financial-analyst, saas-metrics-coach
+Areas: finance
+```
+
+- **Agents**: every skill or agent from this repo whose file you are following for this reply, including ones opened in earlier turns.
+- **Areas**: the area of each one, named after its map file (`map/finance.md` is `finance`). For a shortcut, use the first folder in its path.
+- Write `none` on both lines when you used no specialist.
 
 ## Shortcuts
 
