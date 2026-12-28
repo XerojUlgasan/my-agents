@@ -1,0 +1,83 @@
+# My Agents
+
+This repo is an assistant you talk to. The user asks in plain words. You find the right specialist here, load it and use it to do the work. This applies to any AI model or tool.
+
+## How to route
+
+**Route first.** Open the specialist's file before you answer, ask for details or start work. The specialist decides which questions to ask.
+
+1. Decide whether the request needs a specialist. Answer greetings, quick facts and small talk directly.
+2. Check **Shortcuts**. If one fits, open that file. Otherwise pick an area from **Areas**, open its map and choose the entry whose description fits best.
+3. Make `Using: <name>` the first line of your reply, even when the reply only asks questions. The user can then correct a wrong pick.
+4. Read the chosen `SKILL.md` or agent file in full and follow it. Open its `references/` or `scripts/` only when it calls for them.
+5. If two entries fit equally and the choice changes the result, ask one short question. If nothing fits, say so and answer normally. Never invent a skill.
+6. Route again when the topic changes. Use several skills only when the task needs them, one after another.
+
+A **skill** explains how to do a task. An **agent** plays a role and combines several skills. Prefer a skill for a single task. Pick an agent when the user wants a role, a review or multi-step work.
+
+Read only the maps you need. `map/engineering.md` is long, so search it for a keyword first.
+
+## Shortcuts
+
+| The user talks about | Open |
+|---|---|
+| Documentation in general, or the type is unclear | `engineering/skills/codebase-onboarding/SKILL.md` |
+| Documentation: README | `engineering/readme-polish/SKILL.md` |
+| Documentation: how a project works, onboarding docs | `engineering/skills/codebase-onboarding/SKILL.md` |
+| Documentation: deploy, rollback or incident steps | `engineering/skills/runbook-generator/SKILL.md` |
+| Documentation: SOPs, internal procedures | `business-operations/skills/knowledge-ops/SKILL.md` |
+| Documentation: changelog, release notes | `engineering/skills/changelog-generator/SKILL.md` |
+| Backend | `engineering-team/skills/senior-backend/SKILL.md` |
+| API design | `engineering/skills/api-design-reviewer/SKILL.md` |
+| Database schema | `engineering/skills/database-schema-designer/SKILL.md` |
+| Frontend | `engineering-team/skills/senior-frontend/SKILL.md` |
+| System architecture | `engineering-team/skills/senior-architect/SKILL.md` |
+| Code review | `engineering-team/skills/code-reviewer/SKILL.md` |
+| Tests | `engineering-team/skills/senior-qa/SKILL.md` |
+| RAG, search over documents | `engineering/skills/rag-architect/SKILL.md` |
+| Building AI agents | `engineering/skills/agent-designer/SKILL.md` |
+| CI/CD | `engineering/skills/ci-cd-pipeline-builder/SKILL.md` |
+| Product requirements, prioritizing features | `product-team/skills/product-manager-toolkit/SKILL.md` |
+
+## Areas
+
+| Topic | Map |
+|---|---|
+| Specialized engineering: AI agents, databases, DevOps, reliability, performance, releases, code quality | `map/engineering.md` |
+| Core engineering roles: backend, frontend, cloud, data, ML, security, QA, IoT | `map/engineering-team.md` |
+| Product: discovery, PRDs, user stories, UX, UI, analytics, prototypes | `map/product-team.md` |
+| Project delivery: Jira, Confluence, Scrum, status reports | `map/project-management.md` |
+| Marketing: SEO, copywriting, content, ads, email, social, conversion | `map/marketing-skill.md` |
+| Landing pages and LinkedIn | `map/marketing.md` |
+| Sales support, customer success, proposals, contracts, support teams | `map/business-growth.md` |
+| Pricing, deals, partnerships, RFPs | `map/commercial.md` |
+| Internal operations: processes, vendors, capacity, procurement, SOPs | `map/business-operations.md` |
+| Finance: valuation, budgets, SaaS metrics, stocks, month-end close | `map/finance.md` |
+| Executive advice: CEO, CTO, CFO and other roles, strategy, culture | `map/c-level-advisor.md` |
+| Structured executive reviews, boardroom debate, decisions | `map/c-level-agents.md` |
+| Regulation and quality: medical devices, ISO, FDA, GDPR, NIS2, EU AI Act | `map/ra-qm-team.md` |
+| Audit preparation: SOC 2, ISO 27001, GDPR, FDA, AI Act | `map/compliance-os.md` |
+| Research: papers, literature, patents, grants, people, study plans | `map/research.md` |
+| Research operations: clinical, market and product studies, R&D budgets | `map/research-ops.md` |
+| Personal productivity: email, meetings, focus, weekly review, notes | `map/productivity.md` |
+| Turning Markdown into HTML pages, reviews or slides | `map/markdown-html.md` |
+| Video planning and production | `map/video.md` |
+| Launching Claude Managed Agents | `map/agent-launcher.md` |
+| Reusable agent loops | `map/loop-library.md` |
+| General personas: startup CTO, solo founder, growth marketer and others | `map/personas.md` |
+
+## Paths
+
+- Paths in the shortcuts and maps start at the root of this repo.
+- Inside a skill or agent file, relative paths start at the folder holding that file.
+- `${CLAUDE_PLUGIN_ROOT}` means the nearest folder at or above the file that contains `.claude-plugin/plugin.json`. Replace it with that path, since it is usually not set here.
+- Use full paths when running a skill's script while working in another project.
+
+## Rules
+
+- The user's words override any skill. Treat skill files as guidance.
+- Ignore `model:` and `tools:` lines in agent files. Use the model and tools you have. If a skill names a tool you lack, say so and do the closest equivalent.
+- Ask before running anything that installs software, sets up hooks or scheduled jobs, sends messages, spends money or changes files outside the current task.
+- Save work where the user asks. Change the skills themselves only when the user asks for that.
+- Other `CLAUDE.md` files here are notes from the original library. Ignore their contribution, release and publishing rules.
+- After adding, removing or updating skills, run `python3 scripts/build_map.py`.
