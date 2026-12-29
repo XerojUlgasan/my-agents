@@ -22,7 +22,6 @@ function resolvePort(server) {
   return port;
 }
 
-const DEFAULT_MODEL = "opencode/mimo-v2.5-free";
 const STDERR_TAIL = 300;
 const RUNS_DIR = join(dirname(dirname(fileURLToPath(import.meta.url))), ".runs");
 
@@ -37,7 +36,7 @@ function logRun(event, extra = {}) {
 }
 
 function parseArgs(argv) {
-  const out = { agent: null, model: null, dir: null, timeoutMs: 600000, run: null, label: null, json: false, task: [] };
+  const out = { agent: null, model: null, dir: null, timeoutMs: 600000, run: null, label: null, json: false, retry: true, task: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--agent") out.agent = argv[++i] ?? null;
@@ -47,6 +46,7 @@ function parseArgs(argv) {
     else if (a === "--run") out.run = argv[++i] ?? null;
     else if (a === "--label") out.label = argv[++i] ?? null;
     else if (a === "--json") out.json = true;
+    else if (a === "--no-retry") out.retry = false;
     else out.task.push(a);
   }
   out.task = out.task.join(" ").trim();
@@ -54,8 +54,8 @@ function parseArgs(argv) {
 }
 
 function fail(stage, message, extra = {}) {
-  const payload = { ok: false, stage, error: String(message).slice(0, STDERR_TAIL), result: "", tokens: null, cost_usd: null, duration_ms: 0, ...extra };
-  if (payload.duration_ms) logRun("fail", { stage, error: payload.error, duration_ms: payload.duration_ms });
+  const payload = { ok: false, stage, error: String(message).slice(0, STDERR_TAIL), result: "", tokens: null, cost_usd: null, duration_ms: 0, label: LABEL, agent: AGENT, ...extra };
+  logRun("fail", { stage, error: payload.error, duration_ms: payload.duration_ms });
   console.log(JSON.stringify(payload));
   process.exit(0);
 }
@@ -99,9 +99,12 @@ async function ensureServer(bin) {
   // Args array with shell:false - nothing here is shell-interpolated, so a hostile
   // HIVEMIND_SERVER_URL cannot inject syntax and paths with spaces need no quoting.
   const child = spawn(bin, ["serve", "--port", PORT], { shell: false, detached: true, stdio: "ignore", windowsHide: true });
+  let serverFailed = false;
+  child.once("error", () => { serverFailed = true; });
   child.unref();
   for (let i = 0; i < 10; i++) {
     await delay(500);
+    if (serverFailed) break;
     if (await alive()) return ["--attach", SERVER];
   }
   return [];
@@ -124,7 +127,7 @@ async function main() {
   if (opts.dir) baseArgs.push("--dir", opts.dir);
   baseArgs.push(...attachArgs);
 
-  let r = spawnSync(bin, [...baseArgs, "--format", "json", opts.task], {
+  const r = spawnSync(bin, [...baseArgs, "--format", "json", opts.task], {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
     timeout: opts.timeoutMs,
@@ -132,18 +135,24 @@ async function main() {
     windowsHide: true,
   });
 
+  if (r.error) {
+    fail("exec", r.error.message, { code: r.error.code, model: opts.model, duration_ms: Date.now() - t0 });
+  }
+
   if (!r.stdout || !r.stdout.trim()) {
-    const tailErr = ((r.stderr || "") + " " + (r.error ? String(r.error) : "")).trim();
-    const retry = spawnSync(bin, [...baseArgs, opts.task], {
-      encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: opts.timeoutMs, windowsHide: true,
-    });
-    const text = (retry.stdout || "").trim();
-    if (text) {
-      logRun("done", { degraded: true, duration_ms: Date.now() - t0 });
-      console.log(JSON.stringify({ ok: true, degraded: "plain-format-fallback", result: text.slice(-20000), tokens: null, cost_usd: null, duration_ms: Date.now() - t0, agent: opts.agent, model: opts.model }));
-      return;
+    const tailErr = (r.stderr || "").trim();
+    if (opts.retry) {
+      const retry = spawnSync(bin, [...baseArgs, opts.task], {
+        encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: opts.timeoutMs, windowsHide: true,
+      });
+      const text = (retry.stdout || "").trim();
+      if (text) {
+        logRun("done", { degraded: true, duration_ms: Date.now() - t0 });
+        console.log(JSON.stringify({ ok: true, degraded: "plain-format-fallback", result: text.slice(-20000), tokens: null, cost_usd: null, duration_ms: Date.now() - t0, label: LABEL, agent: opts.agent, model: opts.model }));
+        return;
+      }
     }
-    fail("exec", tailErr || `opencode exited ${r.status}`, { duration_ms: Date.now() - t0 });
+    fail("exec", tailErr || `opencode exited ${r.status}`, { model: opts.model, duration_ms: Date.now() - t0 });
   }
 
   const parsed = parseNdjson(r.stdout);
@@ -157,7 +166,7 @@ async function main() {
   let payload = parsed.result;
   if (opts.json) {
     let value = extractJson(parsed.result);
-    if (value === null) {
+    if (value === null && opts.retry) {
       const strict = spawnSync(bin, [...baseArgs, "--format", "json",
         opts.task + "\n\nYour previous reply could not be parsed. Reply with the JSON value ONLY: no prose, no explanation, no markdown fence."],
         { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, timeout: opts.timeoutMs, windowsHide: true });
@@ -166,7 +175,8 @@ async function main() {
       if (value !== null && reparsed.ok) parsed.tokens = mergeTokens(parsed.tokens, reparsed.tokens);
     }
     if (value === null) {
-      fail("schema", "worker did not return parseable JSON after a corrective retry",
+      const message = opts.retry ? "worker did not return parseable JSON after a corrective retry" : "worker did not return parseable JSON";
+      fail("schema", message,
         { duration_ms: Date.now() - t0, model: opts.model });
     }
     payload = JSON.stringify(value);
@@ -184,7 +194,7 @@ async function main() {
     duration_ms: duration,
     label: LABEL,
     agent: opts.agent,
-    model: opts.model ?? DEFAULT_MODEL,
+    model: opts.model,
   }));
 }
 

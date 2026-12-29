@@ -81,7 +81,7 @@ if (!line) out({ ok: false, stage: "exec", error: "verifier produced no output" 
 
 let w;
 try { w = JSON.parse(line); } catch { out({ ok: false, stage: "parse", error: "verifier output was not JSON" }); }
-if (!w.ok) out({ ok: false, stage: w.stage || "worker", error: w.error || "verifier failed" });
+if (!w.ok) out({ ok: false, stage: w.stage || "worker", code: w.code, error: w.error || "verifier failed" });
 
 let verdicts;
 try { verdicts = JSON.parse(w.result); } catch { out({ ok: false, stage: "schema", error: "verifier result was not a JSON array" }); }

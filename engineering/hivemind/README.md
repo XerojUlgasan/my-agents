@@ -1,15 +1,16 @@
 # hivemind
 
-Opt-in plugin that lets Claude Code orchestrate [opencode](https://opencode.ai) workers
-(single worker or a scout/coder/tester swarm) on cheaper or open models. It ships
-outside every domain bundle; install it only if you want it.
+Opt-in plugin for running one [OpenCode](https://opencode.ai) worker or a parallel
+scout/coder/tester swarm. It ships outside every domain bundle.
+
+When OpenCode fails, the lead can reassign unfinished work to a Codex or Claude
+worker through its host. See [Worker fallback](SKILL.md#worker-fallback) for the
+assignment-to-model table and the rules for retrying partial work.
 
 ## Data flow
 
-**By default your code leaves your machine.** The default worker model,
-`opencode/mimo-v2.5-free`, runs on opencode's hosted service, so every prompt, file and
-diff a worker receives is sent to opencode's endpoints. Nothing on the worker side
-calls the Anthropic API.
+Hosted workers send their prompts, files and diffs to the selected provider.
+The OpenCode and fallback routes each require appropriate access to that material.
 
 To keep code on your machine, pass `--model` pointing at a locally served model (for
 example an Ollama or LM Studio provider configured in your opencode config). With any

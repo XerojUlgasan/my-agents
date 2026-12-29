@@ -19,18 +19,16 @@ STEP 1 - CLASSIFY (silently, then state your routing decision in one line):
 
 STEP 2 - EXECUTE the routed flow exactly per its template/pattern:
 - Scripts root: $HIVEMIND_HOME/scripts/
-- Always pass --run hive-<timestamp> --label <name> on every worker spawn.
-- Parallel spawns = multiple Bash calls in ONE message.
+- Open `$HIVEMIND_HOME/SKILL.md` and follow **Worker fallback** for failed assignments.
+- Pass `--no-retry --run hive-<timestamp> --label <name>` on each OpenCode attempt.
+- Launch independent OpenCode attempts in parallel Bash calls.
 
 STEP 3 - UNIVERSAL RULES (apply regardless of route):
-- GOLDEN RULE: worker output enters this conversation only via the script's compact JSON line.
+- GOLDEN RULE: OpenCode output enters this conversation only via the script's compact JSON line.
 - PROGRESS: after each wave of results, print one status line: [hive] k/n done, f failed.
   If confused about fleet state: node scripts\oc-status.mjs <run-id>
 - AGGREGATE: 3+ workers producing findings -> pipe JSON lines through
   node scripts\oc-aggregate.mjs before synthesizing; lead with consensus findings.
-- FALLBACK LADDER: worker ok:false -> retry once same dir -> still failing ->
-  do that subtask YOURSELF inline and mark it [orchestrator-sourced]. opencode down
-  entirely (stage exec/api twice) -> announce it, complete the whole task yourself.
-- REPORT: always end with the token table + what YOU had to redo yourself.
+- REPORT: include the actual worker route and outcome per assignment, available token counts, and any work you took over.
 
 STEP 4 - SAY THE ROUTE: first line of your reply must be: "[hive] routing: <route> because <one reason>"

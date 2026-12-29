@@ -17,6 +17,17 @@ A **skill** explains how to do a task. An **agent** plays a role and combines se
 
 Read only the maps you need. `map/engineering.md` is long, so search it for a keyword first.
 
+## When to delegate
+
+After choosing the specialist, select the delegation workflow based on how the work should be divided. Apply the matching workflow to plain-language requests as well as explicit slash commands.
+
+| Workflow | When to use it | How it runs |
+|---|---|---|
+| [Hivemind](engineering/hivemind/SKILL.md) | One substantial request has independent parts. For example, review the API, UI, and test coverage in parallel. | The `/hive` workflow tries OpenCode first, can reassign failed subtasks to task-appropriate Codex or Claude workers, and combines the results. |
+| [AgentHub](engineering/agenthub/skills/agenthub/SKILL.md) | One problem has multiple approaches worth comparing. For example, benchmark several fixes for the same slow query. | The `/hub-run` workflow uses Claude Code's Agent tool to launch parallel attempts in isolated worktrees, ranks them, and asks before merging the winner. |
+
+Follow the selected skill and pass the user's scope and applicable workspace rules to workers. Only send material to an OpenCode provider authorized to receive it. Handle small or tightly coupled requests directly. If the selected workflow is unavailable, explain the blocker and do the work directly within the user's scope.
+
 ## Tracker
 
 Start every reply with this block, code fence included, even when the reply only asks questions. It shows the user what you used and lets them correct a wrong pick.

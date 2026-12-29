@@ -3,10 +3,10 @@ name: hivemind
 description: "Use when delegating grunt work to free opencode workers instead of spending Claude tokens: one worker or a scout, coder and tester swarm in worktrees. Triggers on 'spawn a worker', 'swarm', 'delegate to opencode' or /oc."
 ---
 
-# Hivemind: Claude Code as Orchestrator, opencode as Free Worker Swarm
+# Hivemind: Lead Agent with OpenCode Workers
 
-Claude Code = brain (plans, reviews, merges). opencode = disposable workers on free models
-(`opencode/mimo-v2.5-free` default; verified $0.00 per run).
+The lead plans, reviews and integrates work. OpenCode runs the first worker attempt.
+When an eligible attempt fails, the lead follows [Worker fallback](#worker-fallback).
 
 ## Prerequisites (external dependency)
 
@@ -17,17 +17,15 @@ third-party CLI. It is not bundled — install and authenticate it yourself firs
 |---|---|
 | Node.js >= 18 | The scripts use `fetch` and `node:timers/promises`. |
 | `opencode` CLI on `PATH` | `npm i -g opencode-ai` (or the installer opencode documents). |
-| An authenticated opencode account | `opencode auth login`. Workers run as your account. |
-| Default model `opencode/mimo-v2.5-free` | A free tier offered by opencode, not by Anthropic. Availability, rate limits, and pricing are opencode's to change — override with `--model` at any time. |
+| Provider credentials where required | Use `opencode auth login` to connect the selected provider when it requires credentials. |
+| OpenCode model | OpenCode uses its configured model when `--model` is omitted. Check the selected model, availability and cost before dispatch. |
 | Windows only: `OPENCODE_GIT_BASH_PATH` | Point at `C:\Program Files\Git\bin\bash.exe`, set persistently. |
 
 ## Data flow (read before installing)
 
-Hivemind is opt-in and ships outside every domain bundle. **By default your code
-leaves your machine:** the default model, `opencode/mimo-v2.5-free`, runs on
-opencode's hosted service, so each worker sends its prompt, plus any files or diffs
-you give it, to opencode's endpoints. Nothing on the worker side calls the Anthropic
-API.
+Hivemind is opt-in and ships outside every domain bundle. A hosted worker sends
+its prompt, files and diffs to its selected provider. The lead applies the
+same data-sharing scope when selecting a fallback provider.
 
 To keep code local, point `--model` at a model served on your own machine (for
 example an Ollama or LM Studio provider configured in your opencode config). With a
@@ -45,8 +43,9 @@ delegate secrets.
    - `assets/commands/*.md` -> `~/.claude/commands/` (the `/hive`, `/oc`, `/swarm`, ... entry points)
    - `assets/agents/*.md` -> `~/.config/opencode/agent/` (the scout / coder / tester worker personas)
 
-Both copies are optional: everything the commands do can be driven by invoking
-`scripts/oc-worker.mjs` directly, and any opencode agent name works with `--agent`.
+The lead can follow the bundled command instructions directly when the slash
+commands are unavailable. `scripts/oc-worker.mjs` launches an OpenCode attempt,
+and any configured OpenCode agent name works with `--agent`.
 
 Runtime state (`.runs/*.jsonl`) is written inside this folder and is gitignored.
 
@@ -54,7 +53,7 @@ Runtime state (`.runs/*.jsonl`) is written inside this folder and is gitignored.
 
 | Path (relative to this skill dir) | Purpose |
 |---|---|
-| `scripts/oc-worker.mjs` | ONLY sanctioned way to invoke a worker. Hardened join point. |
+| `scripts/oc-worker.mjs` | Runs an OpenCode attempt and returns compact JSON. The lead launches fallback workers through its host. |
 | `scripts/oc-status.mjs` | Fleet progress from run logs (`oc-status.mjs <run-id>`) |
 | `scripts/oc-aggregate.mjs` | Dedupe/synthesize N worker outputs; consensus findings first |
 | `scripts/bench/run-bench.mjs` | Benchmark configs A (claude solo), B (opencode solo), C (orchestrated swarm) |
@@ -80,7 +79,7 @@ Worker agents (ship in `assets/agents/`, copy to `~/.config/opencode/agent/`):
 ## Invocation contract
 
 ```
-node "<skill-dir>\scripts\oc-worker.mjs" [--agent scout|coder|tester] [--dir <path>] [--model <p/m>] [--timeout 900] [--run <id> --label <name>] [--json] "TASK TEXT"
+node "<skill-dir>\scripts\oc-worker.mjs" [--agent scout|coder|tester] [--dir <path>] [--model <p/m>] [--timeout 900] [--run <id> --label <name>] [--json] [--no-retry] "TASK TEXT"
 ```
 
 Returns exactly ONE compact JSON line:
@@ -88,14 +87,17 @@ Returns exactly ONE compact JSON line:
 
 On failure: `{ ok:false, stage:"args"|"exec"|"api"|"parse"|"empty"|"schema", error }` with stderr capped at 300 chars.
 
-`--json` makes `result` a JSON value: the script extracts it from the reply, gives the model one
-corrective retry, and fails with `stage:"schema"` if it still gets no parseable JSON.
+`model` records the requested model, or `null` when the launcher delegates selection to OpenCode.
+`--json` requires a JSON value in `result`. By default the script may retry an empty response
+in plain format or make a corrective retry for invalid JSON. Interactive commands use
+`--no-retry` so the lead sees each failure before deciding whether the work can be repeated.
+A launch error includes its system error `code` when available, such as `ENOENT` for a missing CLI.
 
 `--run <id>` + `--label <name>` append lifecycle events (start/done/fail) to `.runs/<id>.jsonl`
 inside this skill dir. Use them for EVERY swarm worker so progress is recoverable via
 `oc-status.mjs` even after orchestrator context loss.
 
-The script auto-manages the shared server: health-checks `127.0.0.1:4096`, spawns `opencode serve` if dead, waits 5s, falls back to cold start. Workers are idempotent against their `--dir`; re-run once on `ok:false` before giving up.
+The script auto-manages the shared server: health-checks `127.0.0.1:4096`, spawns `opencode serve` if needed, and falls back to cold start. The lead checks for partial writes and other side effects before retrying.
 
 `HIVEMIND_SERVER_URL` overrides that address (default `http://127.0.0.1:4096`). It must be a
 valid URL with a numeric port; anything else fails fast with a single `stage:"args"` JSON line
@@ -116,9 +118,11 @@ Returns `{ confirmed, refuted, unsupported, unverified, needs_review[] }`. Read
 counts, not prose, and do not come back into your context.
 
 HARD RULES for this stage:
-- The verifier MUST run on a different model from the worker. Same model = same blind
-  spots = a rubber stamp. The verifier defaults to `opencode/nemotron-3.5-lightning-free`
-  against the worker's default `opencode/mimo-v2.5-free`; pass `--model` if you change either.
+- The verifier must run on a different confirmed model from the worker. The OpenCode verifier
+  defaults to `opencode/nemotron-3.5-lightning-free`. Set `--model` if the verifier would
+  otherwise duplicate the worker, or if the verifier model is unavailable. Apply [Worker fallback](#worker-fallback)
+  when verification cannot run, keeping the read-only evidence and different-model requirements.
+  Count any unverified claims as unverified.
 - The verifier sees the FILES and the claims, never the worker's reasoning.
 - It defaults to REFUTED when uncertain, because a false CONFIRMED is acted on unchecked.
 - `unverified > 0` means the verifier skipped claims. Treat those as unverified, not passed.
@@ -129,7 +133,7 @@ HARD RULES for this stage:
 Free `opencode/*` models return provider 404s and empty bodies often enough that an
 unattended swarm cannot depend on any one of them. Never hardcode a free model id: they
 stop being free without warning. Pass `--model` explicitly for scheduled or bulk work, and
-when a free model fails twice, follow the fallback ladder below rather than retrying.
+when a free model fails, follow [Worker fallback](#worker-fallback).
 
 ## Golden Rule (non-negotiable)
 
@@ -139,7 +143,7 @@ conversation; never re-implement what the script does.
 
 ## Single worker flow (/oc)
 
-For one read-only question or small delegation: run oc-worker.mjs without worktrees.
+For one read-only question or small delegation: run `oc-worker.mjs --no-retry`.
 Read-only tasks may omit `--agent`/`--dir`. Summarize `result` for the user.
 If files were written: show `git diff` before letting the user commit.
 
@@ -152,8 +156,8 @@ If files were written: show `git diff` before letting the user commit.
 5. Merge approved branches, remove worktrees, run tests.
 6. Report table: subtask | agent | tokens | outcome + total worker tokens.
 
-HARD RULES: workers never share directories; never delegate merging/reviewing;
-escalate to your own Sonnet only when a free-model worker demonstrably fails twice.
+The lead owns integration and final review. Apply [Worker fallback](#worker-fallback)
+to failed assignments before reviewing or integrating their results.
 
 ## Benchmarking
 
@@ -164,17 +168,30 @@ Appends JSONL records (ts, config, tokens, cost, duration) to `bench-results.jso
 Grade artifacts blind with `grader-prompt.md` (grader sees only task spec + output).
 Configs: A=claude solo baseline, B=opencode solo, C=claude orchestrating 2 workers.
 
-## Fallback ladder (all flows)
+## Worker fallback
 
-1. Worker `ok:false` -> re-invoke once against the same dir.
-2. Still failing -> orchestrator performs that subtask inline, marks it `[orchestrator-sourced]`.
-3. opencode entirely down (`exec`/`api` twice) -> announce, abandon workers, do the task directly.
-Never let a swarm fail a task that Claude could have done itself.
+Apply this policy to each failed assignment in every interactive Hivemind flow. Successful assignments stay complete. A valid worker response that reports failing tests or defects is a result to investigate.
+
+1. Correct invalid arguments, paths or request setup before dispatching again. Access, scope and budget restrictions carry over to every route. A fallback worker needs authorized provider access, workspace access, tools and remaining capacity.
+2. For a transient OpenCode failure, make one OpenCode retry. When the failure identifies an unavailable model or provider, retry with an explicit alternative only if the current OpenCode catalog lists that route and it is approved for the assignment's capability, data and cost constraints. Otherwise continue to the host fallback. Skip the OpenCode retry if the CLI is missing (`exec` with `ENOENT`) or the runner is confirmed down. Share a confirmed runner outage across the current run so pending tasks skip it too.
+3. Select a host worker using the table below. Try the eligible model on the lead's provider first, then the equivalent model on the other provider if the first route is unavailable. Resolve each exact model and effort against the current host catalog, including tool and worktree support. Use native dispatch only if it can pin that route and scope. Use T3 `delegate_task` for cross-provider dispatch or an exact route unavailable through native tools, with the catalog's provider instance, model ID and effort option. Follow the host's dispatch and completion rules. A missing tool, unknown capability or unsupported model makes that route ineligible.
+4. Before any retry or handoff, confirm the prior attempt has stopped and inspect its worktree and other side effects. Give the next worker the original assignment, scope, workspace rules, expected evidence and any usable partial work. Keep scouts and reviewers read-only, and keep testers from editing source. Reuse the assignment's isolated worktree for writes when the host can target it. Otherwise use a supported isolated worktree only if it includes the required base and partial changes. The lead keeps integration, merge and review decisions.
+5. If no suitable worker can run, complete the remaining work directly within the user's scope and mark it `[orchestrator-sourced]`. Report any unmet requirement, including an independent review or verification that could not run. Report the failed route, the provider/model and effort that actually took over, and the outcome. Use the assignment's original label in aggregation, replacing the failed record with the final result. Leave token counts unknown when the host does not report them.
+
+| Assignment | Codex worker ID | Claude worker ID | Effort |
+|---|---|---|---|
+| File lookup, fact extraction or a named check | `gpt-6-luna` | `claude-haiku-5-5` | `medium` |
+| Focused investigation or a small fix with clear checks | `gpt-6-luna` | `claude-haiku-5-5` | `high` |
+| Routine implementation or test writing | `gpt-6.1-terra` | `claude-sonnet-5-6` | `medium` |
+| Multi-module debugging, independent code review or integration QA | `gpt-6.1-terra` | `claude-sonnet-5-6` | `high` |
+| Specific unsolved work that needs more than a standard worker | No Codex worker | `claude-sonnet-5-6` | `xhigh`, only under an Astra, Opus or Fable lead |
+
+Choose the smallest capable worker for the actual assignment, regardless of its OpenCode agent label. The worker tier must be strictly below the lead's tier. In descending order, the tiers are Astra/Opus/Fable, Sol, Sonnet `xhigh`, Terra/Sonnet, and Luna/Haiku. Reserve Astra, Sol, Opus and Fable for lead roles. A provider failure never raises the worker tier or justifies sending work to a model below the task's needs. For verification, also exclude the model that produced the claims.
 
 ## Fleet patterns
 
 Four reusable topologies ship as slash commands (see table above). Shared invariants:
-parallel spawns in one message; `--run/--label` on every worker; aggregation via
+parallel spawns when supported; `--run/--label` on every OpenCode worker; aggregation via
 `oc-aggregate.mjs` when 3+ workers produce findings; consensus beats single-lens claims;
 worktree isolation whenever any worker writes.
 
@@ -184,8 +201,7 @@ worktree isolation whenever any worker writes.
 - The script resolves the REAL `opencode.exe` by parsing the npm `.cmd` shim — Node's
   EINVAL policy blocks spawning `.cmd` directly. Do not "simplify" resolver back to
   `where.exe` first-line.
-- Free models: `opencode/mimo-v2.5-free`, `opencode/nemotron-3.5-lightning-free`,
-  `opencode/hy3-free`. NOTE: `opencode-go/*` models require workspace billing — avoid.
+- Check the current OpenCode catalog for model availability and cost. Use routes within the user's budget.
 
 ## Known limits
 
@@ -201,7 +217,7 @@ worktree isolation whenever any worker writes.
 | Two writing workers in one directory | Concurrent edits corrupt each other's diffs | One git worktree per writing worker, created before the spawn |
 | Letting a worker merge, review, or approve its own branch | Free-tier workers are the least reliable judges of their own output | The orchestrator is the only merger and the only reviewer |
 | Spawning workers sequentially, one per message | Loses the entire wall-clock benefit of a swarm | Issue every worker invocation as parallel calls in ONE message |
-| Retrying a failing worker indefinitely | Burns rate limit and stalls the task | Retry once, then do the subtask inline and mark it `[orchestrator-sourced]` |
+| Retrying a failing worker indefinitely | Burns rate limit and stalls the task | Follow [Worker fallback](#worker-fallback) and cap attempts on each route |
 | Delegating secrets, credentials, or private code | Worker traffic leaves for opencode's endpoints | Keep sensitive context in the orchestrator; send workers only what is safe to share |
 | Trusting `cost_usd: 0` as a permanent guarantee | The free tier belongs to opencode and can change | Re-check pricing before relying on zero cost for bulk work |
 
