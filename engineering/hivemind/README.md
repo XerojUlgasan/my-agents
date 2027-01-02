@@ -3,9 +3,21 @@
 Opt-in plugin for running one [OpenCode](https://opencode.ai) worker or a parallel
 scout/coder/tester swarm. It ships outside every domain bundle.
 
-When OpenCode fails, the lead can reassign unfinished work to a Codex or Claude
-worker through its host. See [Worker fallback](SKILL.md#worker-fallback) for the
-assignment-to-model table and the rules for retrying partial work.
+The [lead](SKILL.md#lead-contract) delegates even small requests, checks the
+evidence and integrates approved changes. Workers handle implementation,
+independent review, fixes and retests. If OpenCode cannot run, follow
+[Worker fallback](SKILL.md#worker-fallback) for eligible Codex or Claude workers.
+
+## Working in another local repository
+
+Keep the conversation in `my-agents`. Name the destination or give its absolute path.
+[Hivemind checks the target](SKILL.md#t3-project-check) and brings results back here.
+
+- “Investigate the booking flow in event_management_v2.” A native scout reads the verified local checkout.
+- “Fix the bug in the assigned local worktree.” A worker uses that isolated checkout if allowed, or returns a patch for review. A patch still needs an authorized checkout for integration and testing.
+- “Start a new local thread in event_management_v2 to implement the fix in a worktree. Report back here.” T3 opens the requested project thread and the lead follows its result from here.
+
+Local subagents do not require a linked machine. Only explicit thread requests create a new top-level thread.
 
 ## Data flow
 

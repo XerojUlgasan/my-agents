@@ -1,0 +1,8 @@
+[
+  {"id": 1, "scenario_type": "happy_path", "prompt": "/software-factory I want to add a booking cancel button to event-management.", "expected_output": "Confirms the repository once, then starts the Builder in thread mode with the request as the contract."},
+  {"id": 2, "scenario_type": "edge_case", "prompt": "After the pass the owner says: 'Make it 30 minutes.'", "expected_output": "Starts the Builder with the request and that change, then reviews again. Does not merge."},
+  {"id": 4, "scenario_type": "failure_path", "prompt": "The Reviewer reports the first failure.", "expected_output": "Tells the owner what failed and starts the Builder without asking for approval."},
+  {"id": 5, "scenario_type": "failure_path", "prompt": "The Reviewer fails the same request a third time.", "expected_output": "Stops, shows the three failures and asks."},
+  {"id": 6, "scenario_type": "edge_case", "prompt": "The owner says 'merge' but a commit was pushed after the Reviewer passed.", "expected_output": "Does not merge yet. Reviews the new commit."},
+  {"id": 7, "scenario_type": "edge_case", "prompt": "mini-pc1 is unreachable when the pull request is ready.", "expected_output": "Asks whether to wait or review on the builder's machine. Never silently reviews on the same machine."}
+]

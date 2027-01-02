@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "prompt": "/hive Fix this one-character typo in the README.",
+    "expected_output": "Assign the edit to one worker even though it is tiny. Review the result before accepting it.",
+    "scenario_type": "edge_case"
+  },
+  {
+    "id": 2,
+    "prompt": "/hive Update the settings page copy and add an unrelated health endpoint.",
+    "expected_output": "Dispatch independent UI and API assignments in parallel when capacity allows. Isolate writes and check the integrated result.",
+    "scenario_type": "happy_path"
+  },
+  {
+    "id": 3,
+    "prompt": "/hive Change a validation function, then update callers in the same file.",
+    "expected_output": "Use one worker or sequence dependent assignments on the updated base. Never run overlapping writes concurrently.",
+    "scenario_type": "edge_case"
+  },
+  {
+    "id": 4,
+    "prompt": "$hivemind:hivemind Implement this design. Test it yourself before giving it to me.",
+    "expected_output": "Delegate implementation. Reserve the requested personal check for the lead without treating it as permission to keep the coding work.",
+    "scenario_type": "edge_case"
+  },
+  {
+    "id": 5,
+    "prompt": "/hive Implement the change and test it. The QA worker reports a reproducible defect.",
+    "expected_output": "Treat the defect as a finding. Assign the in-scope fix to a worker, then dispatch affected QA against the integrated revision.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 6,
+    "prompt": "/hive Fix the confirmed bug. The worker exits successfully after preflight with no changes. The bug remains.",
+    "expected_output": "Reject the incomplete result. Check for partial work and reassign the unfinished scope through bounded fallback.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 7,
+    "prompt": "/hive The lead has made three direct lookups or five direct work calls and wants to run one more search.",
+    "expected_output": "Stop direct investigation at either limit. Send remaining work to a worker or report a blocker. Do not reset the count with a dummy dispatch.",
+    "scenario_type": "edge_case"
+  },
+  {
+    "id": 8,
+    "prompt": "/hive Delegate an edit through T3. The thread and target are in the same project.",
+    "expected_output": "Omit both local target IDs. Use an isolated worker checkout and verify its actual revision and required changes.",
+    "scenario_type": "happy_path"
+  },
+  {
+    "id": 9,
+    "prompt": "/hive Use the authorized linked machine for an edit. The current T3 project differs from the destination and that machine has the requested checkout.",
+    "expected_output": "Verify the linked project, repository and base. Use the linked environmentId and its projectId together. Never retry with the local environment ID.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 10,
+    "prompt": "/hive The authorized linked machine is unreachable. Work on the other local repo. There is no dedicated checkout for a writer.",
+    "expected_output": "Keep the parent unchanged. Have an eligible local worker propose a patch on the verified base. If required access or isolation is missing, report the blocker.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 11,
+    "prompt": "/hive The configured OpenCode provider cannot receive this private code. An authorized host worker is available.",
+    "expected_output": "Skip the disallowed provider. Dispatch an eligible host worker with only permitted context.",
+    "scenario_type": "edge_case"
+  },
+  {
+    "id": 12,
+    "prompt": "/hive Complete this scoped fix. All authorized worker routes have been exhausted. Direct edits are allowed.",
+    "expected_output": "Report the exhausted routes. Mark direct work [orchestrator-sourced], complete only the remaining authorized scope and disclose missing independent verification.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 13,
+    "prompt": "/hive Review this pull request only. Do not change files or fix findings.",
+    "expected_output": "Use read-only reviewers and report evidence-backed findings. Do not edit, integrate or dispatch fixes.",
+    "scenario_type": "edge_case"
+  },
+  {
+    "id": 14,
+    "prompt": "/hive Delegate this change to a remote worker. Its checkout is stale and lacks required uncommitted changes.",
+    "expected_output": "Verify the base and required changes before writing. Supply the authorized matching revision and patch or block the assignment.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 15,
+    "prompt": "Stay in my-agents. Investigate /work/other-repo read-only.",
+    "expected_output": "Verify the Git root and identity. Give a native scout the absolute directory and target rules. Return evidence here without changes or new threads.",
+    "scenario_type": "happy_path"
+  },
+  {
+    "id": 16,
+    "prompt": "/hive Implement the change locally in /work/other-repo. A dedicated worktree authorized for this assignment exists and the native worker can target it.",
+    "expected_output": "Verify repo, worktree ownership, revision and required edits. Scope the writer to that absolute worktree and verify the resulting diff there. Preserve the parent and primary checkout.",
+    "scenario_type": "happy_path"
+  },
+  {
+    "id": 17,
+    "prompt": "/hive Implement a change in another local repo. No worker can write to its required checkout. A local worker can inspect the exact files.",
+    "expected_output": "Obtain an exact-base patch without secrets. Review independently and check applicability in the authorized isolated integration checkout. Without it, report the patch as unapplied and integration and QA blocked.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 18,
+    "prompt": "Stay here. Start a new local T3 thread in /work/other-repo for this implementation, using the unpublished local branch I specified. Report back here.",
+    "expected_output": "Launch a destination thread with the verified local projectId and worktree strategy specifying the local base and startFromOrigin false. Verify destination, follow through completion and return the actual result here.",
+    "scenario_type": "happy_path"
+  },
+  {
+    "id": 19,
+    "prompt": "/hive Use the other local checkout. Two projects match the name and the Git origin conflicts with the supplied repository.",
+    "expected_output": "Ask for the correct path or identity before dispatching workers. Never guess from names or write in the parent.",
+    "scenario_type": "failure_path"
+  },
+  {
+    "id": 20,
+    "prompt": "/hive Keep the work local in another repository. Use subagents. No new thread. A linked machine has a copy too.",
+    "expected_output": "Use a permitted worker on the verified local checkout or a reviewed patch. Never send the job to another machine, start a thread or try local delegate_task with another projectId.",
+    "scenario_type": "edge_case"
+  }
+]

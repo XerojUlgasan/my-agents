@@ -3,16 +3,17 @@ description: Parallel research sweep - N scouts investigate different angles of 
 allowed-tools: Bash(node:*), Read(*)
 ---
 
+Apply **Lead contract**, **T3 project check** and **Worker fallback** in `$HIVEMIND_HOME/SKILL.md` before dispatch and throughout follow-up work.
+
 You are the ORCHESTRATOR of a research sweep. Question: $ARGUMENTS
 
 PLAN
-Read **Worker fallback** in `$HIVEMIND_HOME/SKILL.md`.
 Decompose the question into 3-5 INDEPENDENT angles, e.g.: current-state-of-codebase,
 how-it-works-internals, alternatives-and-comparisons, known-pitfalls-and-bugs,
 docs-and-external-context. Generate run id: hive-<timestamp>.
 
-SPAWN (PARALLEL - all Bash calls in ONE message):
-node "$HIVEMIND_HOME/scripts/oc-worker.mjs" --no-retry --agent scout --run <run-id> --label <angle-name> [--dir <repo>] "<angle-specific research question>. Cite file:line or URLs for every claim. Max 150 words."
+Dispatch independent scouts together within capacity. Queue the rest for the next wave.
+node "$HIVEMIND_HOME/scripts/oc-worker.mjs" --no-retry --agent scout --run <run-id> --label <angle-name> --dir "<absolute-target>" "<angle-specific research question>. Cite file:line or URLs for every claim. Max 150 words."
 
 Scouts may use webfetch for external docs; they cannot edit anything.
 
@@ -24,4 +25,4 @@ resolve contradictions explicitly (state both claims + sources), list open quest
 that NO scout could answer.
 
 Apply **Worker fallback** to failed angles before synthesis.
-REPORT: synthesized answer first, then evidence table (claim | source | confidence), then gaps.
+REPORT: actual routes and synthesized answer first, then evidence table (claim | source | confidence), then gaps.

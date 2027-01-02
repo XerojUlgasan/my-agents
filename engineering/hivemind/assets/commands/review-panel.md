@@ -3,16 +3,16 @@ description: Multi-lens code review panel - N parallel reviewers on the same dif
 allowed-tools: Bash(git:*), Bash(node:*), Read(*)
 ---
 
+Apply **Lead contract**, **T3 project check** and **Worker fallback** in `$HIVEMIND_HOME/SKILL.md` before dispatch and throughout follow-up work.
+
 You are the ORCHESTRATOR of a code review panel. Review target: $ARGUMENTS
 
 SETUP
-Read **Worker fallback** in `$HIVEMIND_HOME/SKILL.md`.
-1. Capture the diff: git diff (or `git diff main...<branch>`, or the PR/commit the user named).
-   Save it to a temp file and note its stats (files, insertions, deletions).
+1. Have a shell-capable read-only worker capture the exact diff and stats. Give every scout the same authorized diff or readable patch file. Scouts cannot run Git.
 2. Generate a run id: hive-<timestamp>.
 
-PANEL (PARALLEL - all Bash calls in ONE message, read-only, no worktrees needed):
-node "$HIVEMIND_HOME/scripts/oc-worker.mjs" --no-retry --agent scout --run <run-id> --label correctness "Review this diff ONLY for functional defects... <paste diff under 8k chars, else instruct worker to run git diff itself>"
+Dispatch read-only reviewers together within capacity. Queue the remaining reviews.
+node "$HIVEMIND_HOME/scripts/oc-worker.mjs" --no-retry --agent scout --run <run-id> --label correctness --dir "<absolute-target>" "Review ONLY the supplied diff for functional defects. <diff or absolute readable patch path>"
 Repeat with --label security (injection, authz, secrets, unsafe deserialization),
 --label performance (N+1s, hot loops, allocations, unbounded queries),
 --label style (conventions drift, naming, dead code).
@@ -22,6 +22,8 @@ Each lens prompt ends with: "Report ONLY defects as bullet lines 'file:line - is
 AGGREGATE
 Apply **Worker fallback** to failed lenses. Pipe the final JSON line for each lens into:
 node "$HIVEMIND_HOME/scripts/oc-aggregate.mjs" --findings-only
-Consensus findings (multiple lenses agree) = high confidence. Report those first.
+Apply the skill’s different-model verification rule to factual claims. Report verified consensus findings first and flag unverified claims.
 
-REPORT: verdict line (SHIP / FIX FIRST / BLOCK), consensus issues table, unique-per-lens issues, tokens spent.
+For review only, stop after reporting findings. If the user requested fixes, delegate them and retest through workers.
+
+REPORT: actual routes and verdict line (SHIP / FIX FIRST / BLOCK), consensus issues table, unique-per-lens issues, tokens spent.

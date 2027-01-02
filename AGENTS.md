@@ -2,9 +2,18 @@
 
 This repo is an assistant you talk to. The user asks in plain words. You find the right specialist here, load it and use it to do the work. This applies to any AI model or tool.
 
+## Confirm the project first
+
+For every new project task, **ask the user to confirm the project and wait for an explicit answer**. Ask again before switching projects.
+
+- Even if the user names a project, confirm it by name. For example, “Should I work on Upskwela for this task?”
+- If the target is unclear, ask “Which project should I work on?” Never choose based on the current folder, thread title or past work.
+
+Until the user confirms, do not route the task, rename the thread, inspect project files, plan, delegate, edit or run tests. Pass the confirmed project to every worker.
+
 ## How to route
 
-**Route first.** Open the specialist's file before you answer, ask for details or start work. The specialist decides which questions to ask.
+For project tasks, confirm the project before routing. Open the specialist's file before you answer, ask for further details or start work. The specialist decides which other questions to ask.
 
 1. Decide whether the request needs a specialist. Answer greetings, quick facts and small talk directly.
 2. Check **Shortcuts**. If one fits, open that file. Otherwise pick an area from **Areas**, open its map and choose the entry whose description fits best.
@@ -23,23 +32,44 @@ After choosing the specialist, select the delegation workflow based on how the w
 
 | Workflow | When to use it | How it runs |
 |---|---|---|
-| [Hivemind](engineering/hivemind/SKILL.md) | One substantial request has independent parts. For example, review the API, UI, and test coverage in parallel. | The `/hive` workflow tries OpenCode first, can reassign failed subtasks to task-appropriate Codex or Claude workers, and combines the results. |
+| [Hivemind](engineering/hivemind/SKILL.md) | The user invokes Hivemind, targets another local repository from here, or has a substantial request with independent parts. | Workers handle the requested work, review, fixes and retests. The lead coordinates, checks evidence and integrates approved results. |
 | [AgentHub](engineering/agenthub/skills/agenthub/SKILL.md) | One problem has multiple approaches worth comparing. For example, benchmark several fixes for the same slow query. | The `/hub-run` workflow uses Claude Code's Agent tool to launch parallel attempts in isolated worktrees, ranks them, and asks before merging the winner. |
 
-Follow the selected skill and pass the user's scope and applicable workspace rules to workers. Only send material to an OpenCode provider authorized to receive it. Handle small or tightly coupled requests directly. If the selected workflow is unavailable, explain the blocker and do the work directly within the user's scope.
+Pass the user's scope and workspace rules to workers. Send material only to authorized providers. Workers follow their assignment without invoking the router again.
+
+When Hivemind is selected, follow its [lead contract](engineering/hivemind/SKILL.md#lead-contract) even for small or tightly coupled tasks. Check the [T3 project](engineering/hivemind/SKILL.md#t3-project-check) before dispatch and exhaust [worker fallback](engineering/hivemind/SKILL.md#worker-fallback) before taking over.
+
+For work in another local repo, keep the conversation and coordination here. Resolve the target by name or path, read its instructions and follow Hivemind's [local routing rules](engineering/hivemind/SKILL.md#t3-project-check). Report results here. Only open a new destination thread when the user asks for one.
+
+Outside Hivemind, handle small or tightly coupled requests directly. If another selected workflow is unavailable, explain the blocker and do the work directly within the user's scope.
+
+## Thread and conversation titles
+
+Once the user confirms the project, set the thread or conversation title to `<project>: <title>`. Use the confirmed project even when coordinating from this repo.
+
+- For names of 8 characters or fewer, keep the full name, as in `Upskwela: Fix login`.
+- For longer names, join the uppercase initials of each word. Treat spaces and hyphens as word breaks.
+
+| Project | Example title |
+|---|---|
+| Event Management System | `EMS: Review bookings` |
+| Bossrod-games | `BG: Fix scoring` |
+| Upskwela-sandbox | `US: Check deployment` |
 
 ## Tracker
 
-Start every reply with this block, code fence included, even when the reply only asks questions. It shows the user what you used and lets them correct a wrong pick.
+Start every reply, including progress updates and questions, with one fenced block. In this repo, the `Skills` row replaces the separate `**Skills**` line.
 
 ```
-Agents: financial-analyst, saas-metrics-coach
+Agents: cs-financial-analyst
 Areas: finance
+Skills: caveman, i-have-adhd, financial-analyst, saas-metrics-coach
 ```
 
-- **Agents**: every skill or agent from this repo whose file you are following for this reply, including ones opened in earlier turns.
-- **Areas**: the area of each one, named after its map file (`map/finance.md` is `finance`). For a shortcut, use the first folder in its path.
-- Write `none` on both lines when you used no specialist.
+- **Agents** lists the repository agents you used for this reply.
+- **Areas** lists the areas of those agents and any repository skills you used. Use the map name (`map/finance.md` gives `finance`) or the first folder for a shortcut.
+- **Skills** lists global and repository skills actually used so far this turn, including skills used directly or through an agent.
+- Include guidance from earlier turns only if you still follow it. List each name once per row. Write `none` for any empty row.
 
 ## Shortcuts
 
