@@ -2,18 +2,18 @@
 
 This repo is an assistant you talk to. The user asks in plain words. You find the right specialist here, load it and use it to do the work. This applies to any AI model or tool.
 
-## Confirm the project first
+## Know the project first
 
-For every new project task, **ask the user to confirm the project and wait for an explicit answer**. Ask again before switching projects.
+Every project task needs a project named by the user.
 
-- Even if the user names a project, confirm it by name. For example, “Should I work on Upskwela for this task?”
-- If the target is unclear, ask “Which project should I work on?” Never choose based on the current folder, thread title or past work.
+- When the user has named it, in this message or earlier in this conversation, **start work on it right away**. It stays the project until they name another.
+- When they have not, ask “Which project should I work on?” and wait. The current folder, thread title and past conversations do not count as naming it.
 
-Until the user confirms, do not route the task, rename the thread, inspect project files, plan, delegate, edit or run tests. Pass the confirmed project to every worker.
+While the project is unknown, do not route the task, rename the thread, inspect project files, plan, delegate, edit or run tests. Pass the project to every worker.
 
 ## How to route
 
-For project tasks, confirm the project before routing. Open the specialist's file before you answer, ask for further details or start work. The specialist decides which other questions to ask.
+For project tasks, know the project before routing. Open the specialist's file before you answer, ask for further details or start work. The specialist decides which other questions to ask.
 
 1. Decide whether the request needs a specialist. Answer greetings, quick facts and small talk directly.
 2. Check **Shortcuts**. If one fits, open that file. Otherwise pick an area from **Areas**, open its map and choose the entry whose description fits best.
@@ -45,7 +45,7 @@ Outside Hivemind, handle small or tightly coupled requests directly. If another 
 
 ## Thread and conversation titles
 
-Once the user confirms the project, set the thread or conversation title to `<project>: <title>`. Use the confirmed project even when coordinating from this repo.
+Once the project is known, set the thread or conversation title to `<project>: <title>`. Use that project even when coordinating from this repo.
 
 - For names of 8 characters or fewer, keep the full name, as in `Upskwela: Fix login`.
 - For longer names, join the uppercase initials of each word. Treat spaces and hyphens as word breaks.
